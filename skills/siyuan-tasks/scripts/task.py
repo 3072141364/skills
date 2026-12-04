@@ -289,11 +289,11 @@ def sort_key(row: dict):
 
 
 def current_week() -> str:
-    return f"W{date.today().isocalendar().week}"
+    return f"W{date.today().isocalendar()[1]}"
 
 
 def next_week() -> str:
-    return f"W{(date.today() + timedelta(days=7)).isocalendar().week}"
+    return f"W{(date.today() + timedelta(days=7)).isocalendar()[1]}"
 
 
 # ---------------------------------------------------------------------- commands
@@ -638,7 +638,7 @@ def week_dates(label: str, today: date) -> tuple[date, date]:
     if not m:
         sys.exit(f"--week 需要 Wnn，如 W47，收到 '{label}'")
     week = int(m.group(1))
-    for year in (today.isocalendar().year, today.isocalendar().year + 1):
+    for year in (today.isocalendar()[0], today.isocalendar()[0] + 1):
         try:
             start = date.fromisocalendar(year, week, 1)
         except ValueError:
@@ -655,7 +655,7 @@ def cmd_weekly(a) -> None:
         week = a.week.strip().upper()
     else:
         start, end = week_range(today)
-        week = f"W{today.isocalendar().week}"
+        week = f"W{today.isocalendar()[1]}"
 
     rows = fetch_rows()
     doing = sorted((r for r in rows if r.get("状态") in ("待办", "进行中")), key=sort_key)
