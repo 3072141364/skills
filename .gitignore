@@ -4,3 +4,12 @@ __pycache__/
 node_modules/
 .venv/
 venv/
+
+# 本地凭据：技能只读环境变量，.env 留在本机
+.env
+.env.*
+!.env.example
+*.token
+*.pem
+*.key
+credentials*.json
