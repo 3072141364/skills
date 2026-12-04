@@ -15,7 +15,8 @@
     task.py log <itemID> "进展一句话"   # 自动补日期，新行置顶
     task.py field <itemID> 任务收益 "…"
     task.py rm <itemID> --yes          # 删除不可逆，必须显式 --yes
-    task.py weekly                     # 四段周报视图
+    task.py weekly                     # 两段周报视图（进行中 / 本周完成）
+    task.py keys                       # 自检 KEYS 与库里字段定义一致
 """
 
 from __future__ import annotations
@@ -277,7 +278,7 @@ def item_line(row: dict, with_id: bool = False, extra: str = "") -> str:
 
 
 def parse_deadline(text: str):
-    m = re.match(r"(\d{4})年(\d{2})月(\d{2})日", text or "")
+    m = re.match(r"(\d{4})年(\d{1,2})月(\d{1,2})日", text or "")
     if not m:
         return None
     return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
@@ -685,6 +686,32 @@ def cmd_weekly(a) -> None:
     print("\n".join(out))
 
 
+def cmd_keys(_a) -> None:
+    """校验脚本 KEYS 与数据库实际字段定义是否一致（防 avID/字段被改过）。"""
+    keys = client().call("database", {"action": "keys", "id": AV})
+    real = {k.get("name"): k for k in keys.get("keys") or []}
+    problems = 0
+    for name, kid in KEYS.items():
+        rk = real.get(name)
+        if rk is None:
+            print(f"⚠️ 脚本有、库里没有: {name}（{kid}）")
+            problems += 1
+        elif rk.get("id") != kid:
+            print(f"⚠️ keyID 不一致: {name} 脚本 {kid} / 库 {rk.get('id')}")
+            problems += 1
+    # created/updated 是 SiYuan 行级系统字段（创建/更新时间），脚本不管理，跳过。
+    SYSTEM_TYPES = {"created", "updated"}
+    for name, rk in real.items():
+        if rk.get("type") in SYSTEM_TYPES:
+            continue
+        if name not in KEYS:
+            print(f"⚠️ 库有、脚本没: {name}（{rk.get('id')}）")
+            problems += 1
+    if problems:
+        sys.exit(f"共 {problems} 处不一致——先同步 task.py 的 KEYS 与 SKILL.md 字段表，再继续")
+    print(f"✅ 台账 {AV} 的 {len(KEYS)} 个字段与脚本 KEYS 一致（keyID 全对）")
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -761,6 +788,9 @@ def main() -> None:
     p = sub.add_parser("weekly", help="周报（进行中 / 本周完成，内容不截断）")
     p.add_argument("--week", help="目标周次，如 W47；默认本周")
     p.set_defaults(fn=cmd_weekly)
+
+    p = sub.add_parser("keys", help="自检：脚本 KEYS 与库里字段 keyID 是否一致")
+    p.set_defaults(fn=cmd_keys)
 
     args = ap.parse_args()
     args.fn(args)

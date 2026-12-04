@@ -128,6 +128,7 @@ python3 $S field <itemID> deadline 2026-11-22
 python3 $S close                          # 预览：本周之前未完成的都标完成
 python3 $S close --yes                    # 执行（每行追一条「收尾：批量标记完成」日志）
 python3 $S rm <itemID> --yes             # 不带 --yes 只回显，不删
+python3 $S keys                         # 自检：脚本 KEYS 与库里字段 keyID 一致（字段被改过时先跑）
 ```
 
 脚本会自己拒绝不合规的调用：缺 `-p`/`-b`、`归属=nio` 缺 `-a`、`-r` 只给裸 URL、`deadline` 非 `YYYY-MM-DD`、`搁置` 没原因。被拒绝时**去问用户**，不要绕过。
@@ -292,7 +293,7 @@ python3 $S add -n "周五前把评测脚本跑通" -p P1 -b nio
 - `MCP HTTP 401`：`SIYUAN_TOKEN` 失效，让用户换 token，不要重试。
 - `未设置 SIYUAN_TOKEN`：环境缺变量，让用户补。
 - MCP 超时/连接失败：先确认端点可达（容器内 `curl -s -o /dev/null -w "%{http_code}" "$SIYUAN_MCP_URL"`），再重试一次；仍失败就如实说。
-- `render` 行数为 0：avID 或字段被改过，用 `keys` 核对 keyID，别硬编码猜。
+- `render` 行数为 0：avID 或字段被改过，先跑 `task.py keys` 自动核对 keyID，别硬编码猜。
 
 ## 已知缺口
 
